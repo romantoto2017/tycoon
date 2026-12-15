@@ -118,7 +118,7 @@ export const TALLER = { x0: CONCESIONARIO.x1 + 18, x1: CONCESIONARIO.x1 + 50, z0
 // escala: unidades por píxel del dibujo; ancho: de la pista (unos 14 m).
 export const AUTODROMO = { x: (AUTOPISTA.x0 + AUTOPISTA.x1) / 2, z: CALLE_Z + 100, escala: 3.2, ancho: 34 };
 // Hasta dónde se puede ir caminando o en auto: el barrio, la autopista, el autódromo y la ciudad.
-export const LIMITE_MAPA = { x0: CIUDAD.x - 480, x1: 2300 + DX, z0: -520, z1: 1000 };
+export const LIMITE_MAPA = { x0: CIUDAD.x - 480, x1: 2300 + DX, z0: -520, z1: 1000 }; // frente a la isla, isla.js lo estira hasta pasarla
 // La Cachimba del Piojo (el barrio de El Humano): bien apartada, al norte de la autopista, a mitad
 // de camino a la ciudad. Solo existe cuando El Humano te invita. Se entra por un camino de tierra
 // que sale de la autopista (x del camino: entrada).
@@ -143,3 +143,7 @@ export const COSTA = {
 // barrio y la Cachimba. Se entra por un camino desde la autopista (x: entrada). Adentro (de z1 - 27
 // para el norte) vive el que cae preso; la franja del sur es para las visitas.
 export const COMCAR = { x0: -1920 + DX, x1: -1500 + DX, z0: -440, z1: -170, entrada: -1710 + DX };
+// La isla (js/isla.js): volcánica, en el mar frente al barrio, bien lejos de la orilla. Se llega solo
+// en el helicóptero; en el mapa es un "?" hasta que la pisás. r: radio de la costa (más o menos);
+// volcan: dónde está el cono (respecto del centro), su radio, su alto y el radio del cráter.
+export const ISLA = { x: 900 + DX, z: 1750, r: 250, volcan: { dx: -20, dz: 80, r: 155, alto: 118, crater: 24 } };

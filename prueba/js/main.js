@@ -38,7 +38,7 @@ import { Playa } from './playa.js';
 import { Concesionario, Flota, Taller } from './auto.js';
 import { Autodromo, PISTA } from './autodromo.js';
 import { PLATOS } from './resto.js';
-import { RESTO, PARRILLA, GYM, MANSION, CALLE_Z, AUTOPISTA, AUTODROMO, CIUDAD, CONCESIONARIO, TALLER, GALPON, MONTANA, GARAGE, PISCINA, CANCHA, TP_CIUDAD, PLAYA, AUTOS_DESDE, BARRIO, DX, CACHIMBA, COSTA, LIMITE_MAPA, COMCAR } from './constantes.js';
+import { RESTO, PARRILLA, GYM, MANSION, CALLE_Z, AUTOPISTA, AUTODROMO, CIUDAD, CONCESIONARIO, TALLER, GALPON, MONTANA, GARAGE, PISCINA, CANCHA, TP_CIUDAD, PLAYA, AUTOS_DESDE, BARRIO, DX, CACHIMBA, COSTA, LIMITE_MAPA, COMCAR, ISLA } from './constantes.js';
 import { crearAK } from './arma.js';
 import { Lechugas, PRECIO_LECHUGA } from './lechugas.js';
 import { PRENDAS, PRENDA, SLOTS } from '../data/ropa.js';
@@ -48,6 +48,7 @@ import { NicoBaraja } from './nico.js';
 import { PEDIR_COMPLETA } from './entorno.js';
 import { Costa, alturaCosta, rutaCosta } from './costa.js';
 import { Tanzania } from './tanzania.js';
+import { Isla, alturaIsla } from './isla.js';
 import { Fumar, Fumadores } from './fumar.js';
 import { Celular } from './celular.js';
 import { Comcar } from './comcar.js';
@@ -138,7 +139,7 @@ async function iniciar() {
   colisiones.push(...mundo.choques);
   // El piso natural: la montaña y, en la costa, el acantilado y la subida.
   const alturaMontana = mundo.altura;
-  mundo.altura = (x, z) => Math.max(alturaMontana(x, z), alturaCosta(x, z));
+  mundo.altura = (x, z) => Math.max(alturaMontana(x, z), alturaCosta(x, z), alturaIsla(x, z));
   jugador.terreno = mundo.altura;
   if (estado.costa) LIMITE_MAPA.x1 = COSTA.x1; // la costa ya está abierta (le pagaste a Nico)
   UI.prepararHUD();
@@ -200,6 +201,9 @@ async function iniciar() {
   const visitasAvisadas = new Set();
   const fumar = new Fumar({ escena, estado, ui: UI, guardar: () => guardarAhora(), jugador, tanzania, puede: () => modo === 'juego' && controles.activo && !conduciendo });
   tanzania.alComprar = (it) => { if (it.tipo === 'galpon') delete fotos.costa; }; // la foto del mapa, con el galpón
+  // La isla volcánica (Hawái): se llega en el helicóptero; el resort y el mini tycoon de la cabaña.
+  const isla = new Isla({ escena, estado, ui: UI, guardar: () => guardarAhora(), jugador, controles, colisiones, ingreso: () => tycoon.ingresoPorSegundo || 0, pausar: pausarDialogo });
+  isla.alLlegar = () => { delete fotos.isla; };
   const pony = new Pony({ escena, estado, ui: UI, guardar: () => guardarAhora() });
   const estatua = new Estatua({ escena, colisiones });
   const bar = new Bar({ ciudad, escena, estado, ui: UI, jugador, controles, guardar: () => guardarAhora(), ingreso: () => tycoon.ingresoPorSegundo || 0 });
@@ -240,8 +244,9 @@ async function iniciar() {
     cachimba: [CACHIMBA.x0 - 20, CACHIMBA.z0 - 20, CACHIMBA.x1 + 20, AUTOPISTA.z - AUTOPISTA.medioAncho],
     costa: [COSTA.x0 - 60, COSTA.meseta.z0 - 20, COSTA.x1 + 20, PLAYA.orilla + 12],
     comcar: [COMCAR.x0 - 30, COMCAR.z0 - 30, COMCAR.x1 + 30, AUTOPISTA.z - AUTOPISTA.medioAncho],
+    isla: [ISLA.x - ISLA.r * 1.2, ISLA.z - ISLA.r * 1.2, ISLA.x + ISLA.r * 1.2, ISLA.z + ISLA.r * 1.2],
   };
-  const PX_MAPA = { barrio: globalThis.VECI?.red ? 1 : 1.6, autodromo: 0.9, ciudad: 1.5, cachimba: 1.2, costa: 1, comcar: 1 }; // píxeles por unidad de cada foto
+  const PX_MAPA = { barrio: globalThis.VECI?.red ? 1 : 1.6, autodromo: 0.9, ciudad: 1.5, cachimba: 1.2, costa: 1, comcar: 1, isla: 0.8 }; // píxeles por unidad de cada foto
   const fotos = {};
   const camMapa = new THREE.OrthographicCamera(-1, 1, 1, -1, 10, 2000);
   camMapa.up.set(0, 0, -1); // el norte (−z) arriba
@@ -267,7 +272,7 @@ async function iniciar() {
     // sacarla: sacarla recompila todos los materiales).
     const ocultos = [];
     escena.traverse((o) => { if (o.isSprite && o.visible) { o.visible = false; ocultos.push(o); } });
-    const lejos = [concesionario.grupo, taller.grupo, autodromo.grupo, costa.grupo, tanzania.grupo, comcar.grupo].filter((g) => g && !g.visible);
+    const lejos = [concesionario.grupo, taller.grupo, autodromo.grupo, costa.grupo, tanzania.grupo, comcar.grupo, isla.grupo].filter((g) => g && !g.visible);
     for (const g of lejos) g.visible = true;
     const [near, far] = [escena.fog.near, escena.fog.far];
     mundo.paraMapa(true);
@@ -321,6 +326,7 @@ async function iniciar() {
     if (cachimba.grupo && estado.cachimba?.visitada && !fotos.cachimba) return 'cachimba';
     if (costa.grupo && !fotos.costa) return 'costa';
     if (comcar.listo && !fotos.comcar) return 'comcar';
+    if (isla.grupo && estado.isla?.visitada && !fotos.isla) return 'isla';
     return null;
   };
   const centroPista = PISTA.puntos.reduce((a, q) => ({ x: a.x + q.x / PISTA.puntos.length, z: a.z + q.z / PISTA.puntos.length }), { x: 0, z: 0 });
@@ -350,6 +356,8 @@ async function iniciar() {
     etiquetas: [
       etiqueta(MANSION, 'Mansión', 0, 0),
       etiqueta({ x: (COMCAR.x0 + COMCAR.x1) / 2, z: COMCAR.z0 - 20 }, 'C.O.M.C.A.R.', 0, 0),
+      // La isla: un "?" en el mar hasta que la pisás.
+      oculto(etiqueta(ISLA, 'Hawái', 0, 0), { x0: ISLA.x - ISLA.r, z0: ISLA.z - ISLA.r, x1: ISLA.x + ISLA.r, z1: ISLA.z + ISLA.r }, () => !estado.isla?.visitada),
       // La costa: "?" desde que Nico espera (99%), el nombre cuando le pagaste.
       Object.assign(oculto(etiqueta({ x: (COSTA.x0 + COSTA.x1) / 2, z: COSTA.meseta.z0 + 40 }, 'La Costa', 0, 0), { x0: COSTA.x0, z0: COSTA.meseta.z0, x1: COSTA.x1, z1: PLAYA.orilla }, () => !estado.costa), { nada: () => !estado.costa && tycoon.progreso < COSTA.desde }),
       Object.assign(etiqueta({ x: COSTA.galpon.x, z: COSTA.galpon.z }, 'Galpón de tanzania', 1, 0.15), { nada: () => !estado.tanzania?.compras?.includes('tz_galpon') }),
@@ -452,6 +460,43 @@ async function iniciar() {
     return h && !comcar.preso && Math.abs(jugador.pos.y - h.pos.y) < 2.5 && Math.hypot(jugador.pos.x - h.pos.x, jugador.pos.z - h.pos.z) < 7.5;
   };
   const enHeli = () => conduciendo && vehiculo === tycoon.heli;
+  // La muñeca del capó: parado frente a la trompa de un auto, guardás ahí la tanzania que llevás
+  // encima (o la sacás). Cada auto tiene la suya (estado.tanzania.munecas[id del auto]).
+  const idAuto = (a) => a.def?.id || 'deportivo';
+  const cercaCapo = () => {
+    if (conduciendo || comcar.preso) return null;
+    for (const a of autos()) {
+      const l = (a.medio?.[1] || 4.3) + 0.8;
+      const [hx, hz] = [a.pos.x + Math.sin(a.angulo) * l, a.pos.z + Math.cos(a.angulo) * l];
+      if (Math.abs(jugador.pos.y - (a.pos.y || 0)) < 2 && Math.hypot(jugador.pos.x - hx, jugador.pos.z - hz) < 2.6) return a;
+    }
+    return null;
+  };
+  const textoMuneca = () => {
+    const a = cercaCapo();
+    if (!a) return '';
+    const t = tanzania.datos;
+    if ((t.encima || 0) > 0) return 'Esconder la tanzania en la muñeca del capó (E)';
+    const n = t.munecas?.[idAuto(a)] || 0;
+    return n > 0 ? `Sacar la tanzania de la muñeca del capó (${n} g) (E)` : '';
+  };
+  const usarMuneca = () => {
+    const a = cercaCapo();
+    const t = tanzania.datos;
+    const m = (t.munecas ??= {});
+    const id = idAuto(a);
+    if ((t.encima || 0) > 0) {
+      m[id] = (m[id] || 0) + t.encima;
+      UI.toast(`Abriste el capó y metiste ${t.encima} g adentro de la muñeca`, 'info');
+      t.encima = 0;
+    } else {
+      t.encima = m[id];
+      m[id] = 0;
+      UI.toast(`Sacaste ${t.encima} g de la muñeca del capó`, 'plata');
+    }
+    sfx.lechuga();
+    guardarAhora();
+  };
   const subirOBajar = () => {
     // En el autódromo, bajarse es salir de la pista (el auto de la carrera desaparece).
     if (conduciendo && autodromo.corriendo) { autodromo.salir(); return; }
@@ -651,6 +696,14 @@ async function iniciar() {
     }
     if (tanzania.accion(jugador)) {
       tanzania.hacer();
+      return;
+    }
+    if (isla.accion(jugador)) {
+      isla.hacer(jugador);
+      return;
+    }
+    if (textoMuneca()) {
+      usarMuneca();
       return;
     }
     if (cachimba.accion(jugador)) {
@@ -1321,7 +1374,7 @@ async function iniciar() {
 
   // ?debug: juego.depurar.camaraLibre deja mover la cámara a mano (para sacar fotos).
   const depurar = { camaraLibre: false };
-  if (location.search.includes('debug')) window.juego = { renderer, depurar, estado, jugador, tycoon, controles, ir, camara, ladron, mazza, resto, gym, misiones, dufre, ottati, manu, banda, amarishuow, pony, estatua, mj, bar, hilario, humano, cachimba, nico, costa, tanzania, comcar, policia, ciudad, casino, lucca, playa, concesionario, flota, karaoke, autodromo, taller, perros, lechugas, sacarLechuga, fotos: () => fotos, capturarMapa: (id) => capturarMapa(id) };
+  if (location.search.includes('debug')) window.juego = { renderer, depurar, estado, jugador, tycoon, controles, ir, camara, ladron, mazza, resto, gym, misiones, dufre, ottati, manu, banda, amarishuow, pony, estatua, mj, bar, hilario, humano, cachimba, nico, costa, tanzania, isla, comcar, policia, ciudad, casino, lucca, playa, concesionario, flota, karaoke, autodromo, taller, perros, lechugas, sacarLechuga, fotos: () => fotos, capturarMapa: (id) => capturarMapa(id) };
 
   // ---------- Cámara ----------
   const objetivo = new THREE.Vector3().copy(jugador.pos);
@@ -1456,7 +1509,7 @@ async function iniciar() {
     if (!enHeli()) tycoon.heli?.actualizar(dt, ejes, false, colisiones, mundo.altura); // las aspas frenan solas
     const texto = modo !== 'juego' || gym.entrenando || casino.jugando ? ''
       : conduciendo ? (enHeli() ? (tycoon.heli.apoyado ? 'Bajar del helicóptero (E)' : '') : autodromo.corriendo ? 'Salir del autódromo (E)' : taller.auto ? '' : taller.accion(jugador, vehiculo) || 'Bajar del auto (E)')
-      : comcar.accion(jugador) || celular.accion(jugador) || (bautiTrabado() && mj?.cercano(jugador.pos) ? `Pegarle a ${mj.cercano(jugador.pos).info.nombre || 'él'} (E)` : '') || nico.accion(jugador) || costa.accion(jugador) || tanzania.accion(jugador) || cachimba.accion(jugador) || pony.accion(jugador) || estatua.accion(jugador) || (cercaCaja() ? 'Abrir la caja fuerte (E)' : '') || textoTP() || playa.accion(jugador) || casino.accion(jugador) || bar.accion(jugador) || lucca.accion(jugador) || ciudad.accion(jugador) || concesionario.accion(jugador) || autodromo.accion(jugador) || karaoke.accion(jugador) || misiones.accion(jugador) || gym.accion(jugador) || ottati.accion(jugador) || amarishuow.accion(jugador) || perros.accion(jugador) || (cercaDelAuto() ? 'Manejar (E)' : cercaDelHeli() ? 'Volar el helicóptero (E)' : resto.accion(jugador) || (arcadeCerca() ? 'Jugar al Geometry Dash (E)' : roperoCerca() ? 'Abrir ropero (E)' : camaCerca() ? 'Dormir (E)' : ''));
+      : comcar.accion(jugador) || celular.accion(jugador) || (bautiTrabado() && mj?.cercano(jugador.pos) ? `Pegarle a ${mj.cercano(jugador.pos).info.nombre || 'él'} (E)` : '') || nico.accion(jugador) || costa.accion(jugador) || tanzania.accion(jugador) || isla.accion(jugador) || textoMuneca() || cachimba.accion(jugador) || pony.accion(jugador) || estatua.accion(jugador) || (cercaCaja() ? 'Abrir la caja fuerte (E)' : '') || textoTP() || playa.accion(jugador) || casino.accion(jugador) || bar.accion(jugador) || lucca.accion(jugador) || ciudad.accion(jugador) || concesionario.accion(jugador) || autodromo.accion(jugador) || karaoke.accion(jugador) || misiones.accion(jugador) || gym.accion(jugador) || ottati.accion(jugador) || amarishuow.accion(jugador) || perros.accion(jugador) || (cercaDelAuto() ? 'Manejar (E)' : cercaDelHeli() ? 'Volar el helicóptero (E)' : resto.accion(jugador) || (arcadeCerca() ? 'Jugar al Geometry Dash (E)' : roperoCerca() ? 'Abrir ropero (E)' : camaCerca() ? 'Dormir (E)' : ''));
     const estadoAgachar = modo === 'juego' && puedeAgacharse && !conduciendo ? String(jugador.agachado) : '';
     if (estadoAgachar !== ultimoAgachar) {
       ultimoAgachar = estadoAgachar;
@@ -1495,6 +1548,7 @@ async function iniciar() {
     nico.actualizar(dt, jugador);
     costa.actualizar(dt, jugador);
     tanzania.actualizar(dt, jugador);
+    isla.actualizar(dt, jugador, conduciendo);
     fumar.actualizar(dt);
     comcar.actualizar(dt, jugador);
     // Visitas de verdad: un pibe en la sala de visitas del lado de afuera y otro preso adentro se ven
@@ -1534,7 +1588,7 @@ async function iniciar() {
     mundo.actualizar(dt, hora(), estado.compras.includes('farolas') ? 1 : luzBarrio(), camara.position, luzGym);
     if (modo === 'juego') {
       estado.tiempoJugado += dt;
-      UI.actualizarHUD(estado.plata, tycoon.ingresoPorSegundo + tanzania.ingresoPorSegundo, tycoon.progreso);
+      UI.actualizarHUD(estado.plata, tycoon.ingresoPorSegundo + tanzania.ingresoPorSegundo + isla.ingresoPorSegundo, tycoon.progreso);
       // Mapa: la próxima foto que falte (de a una) y el minimapa con dónde estás.
       esperaMapa -= dt;
       if (esperaMapa <= 0 && !UI.mapaAbierto()) {
