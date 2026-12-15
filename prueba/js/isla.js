@@ -71,7 +71,7 @@ const KEONI = persona('isla_keoni', 'Keoni', '#8a5a3c', '#141010', '#1f8a70', '#
 const LEILANI = persona('isla_leilani', 'Leilani', '#9c6644', '#1a1210', '#f2f2ee', '#f2f2ee', { peloLargo: true });
 const MAKOA = persona('isla_makoa', 'Makoa', '#7a4a30', '#141010', '#f4f1ea', '#2b2f3a', { musculo: 0.4 });
 const KAI = persona('isla_kai', 'Kai', '#a0704c', '#2a1a12', '#e86a3a', '#3a5a8a', { peinado: 'rulos' });
-// Bailarinas de hula: pollera de paja hasta las rodillas, top y collar de flores.
+// Bailarinas de hula: piel morena, pollera corta de hojas de ti (como la tradicional), top y collar de flores.
 const HULA = [
   persona('isla_malia', 'Malia', '#8f5c3d', '#120c0a', '#d6336c', '#8f5c3d', { peloLargo: true, pollera: true }),
   persona('isla_noelani', 'Noelani', '#a8714a', '#1c120c', '#f08c00', '#a8714a', { peloLargo: true, pollera: true, gordura: 0.7 }),
@@ -80,9 +80,9 @@ const HULA = [
 // Los que pasean por la playa: isleños y turistas de todo tipo.
 const PASEANTES = [
   persona('isla_p1', 'Ikaika', '#8a5a3c', '#141010', '#2f9e44', '#e9ecef', { gordura: 0.9 }),
-  persona('isla_p2', 'Hina', '#9c6644', '#1a1210', '#e64980', '#495057', { peloLargo: true }),
+  persona('isla_p2', 'Hina', '#9c6644', '#1a1210', '#e64980', '#9c6644', { peloLargo: true, pollera: true }),
   persona('isla_p3', 'Turista', '#f1c9a5', '#a0522d', '#fab005', '#1864ab', { gordura: 0.5 }),
-  persona('isla_p4', 'Pua', '#7d4f33', '#0f0b09', '#7048e8', '#f8f9fa', { peloLargo: true, gordura: 0.4 }),
+  persona('isla_p4', 'Pua', '#7d4f33', '#0f0b09', '#7048e8', '#7d4f33', { peloLargo: true, pollera: true, gordura: 0.4 }),
   persona('isla_p5', 'Turista', '#e0ac69', '#2b2b2b', '#15aabf', '#343a40', { peinado: 'rapado' }),
 ];
 const TRAGOS = [
@@ -141,8 +141,8 @@ function detallarIsleno(p) {
       t.colorSpace = THREE.SRGBColorSpace;
       MAT_POLLERA = new THREE.MeshLambertMaterial({ map: liberarAlSubir(t), side: THREE.DoubleSide });
     }
-    const pollera = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.55, 1.9, 14, 1, true), MAT_POLLERA);
-    pollera.position.y = -0.75;
+    const pollera = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 1.2, 14, 1, true), MAT_POLLERA); // corta: arriba de la rodilla
+    pollera.position.y = -0.4;
     cuerpo.add(pollera);
   };
 }
