@@ -90,7 +90,7 @@ export class Jugador {
     this.vel.z = dir.z * vel;
     let salto = false;
     if (this.autoSalto && this.enSuelo && this.trabado > 0 && (dir.x || dir.z)) saltar = true;
-    if (saltar && this.enSuelo) {
+    if (saltar && this.enSuelo && !this.montura?.quieto) { // quieto: acostado (isla.js), no salta
       this.vel.y = VEL_SALTO;
       this.enSuelo = false;
       salto = true;

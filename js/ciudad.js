@@ -203,8 +203,10 @@ export class Constructor {
     this.cara('liso', [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], color);
   }
   // Una forma cualquiera de three (cilindro, cono, ...) ya ubicada.
-  forma(nombre, geo, color) {
+  // conUV: copia las coordenadas de textura de la forma (para materiales con textura, como la paja).
+  forma(nombre, geo, color, conUV = false) {
     const g = geo.index ? geo.toNonIndexed() : geo;
+    const uv = conUV && g.attributes.uv;
     if (!g.attributes.normal) g.computeVertexNormals();
     const b = this.cubo(nombre);
     const base = b.pos.length / 3;
@@ -214,7 +216,7 @@ export class Constructor {
     for (let i = 0; i < p.count; i++) {
       b.pos.push(p.getX(i), p.getY(i), p.getZ(i));
       b.nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      b.uv.push(0, 0);
+      b.uv.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
       b.col.push(c.r, c.g, c.b);
       b.idx.push(base + i);
     }
